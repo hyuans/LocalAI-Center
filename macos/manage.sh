@@ -23,6 +23,11 @@ case "${1:-test}" in
  *) exit 2;;
 esac
 [[ -x "$root/runtime/bin/python3" ]] || { echo '请先安装标准版'; exit 1; }
+# 旧版控制台还有标准版不管理的启动项，必须保留原有入口。
+if [[ "$1" == deploy ]] && grep -Eiq 'MTPLX|MLX-VLM|Ollama[[:space:]]*·' "$root/work/center/index.html"; then
+ echo '检测到多引擎控制台。标准版只管理 MoMetal 和 oMLX，已停止部署，未覆盖原文件。'
+ exit 1
+fi
 for port in 8765 8097 8098 8112 8113; do
  if /usr/sbin/lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null; then echo '请先停止引擎，并从菜单栏退出控制中心'; exit 1; fi
 done
