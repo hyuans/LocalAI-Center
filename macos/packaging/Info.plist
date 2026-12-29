@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>LocalAI</string>
+<key>CFBundleName</key><string>本地 AI 控制中心</string>
+<key>CFBundleIdentifier</key><string>local.ai.standard.center</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>applet.icns</string>
+<key>LSUIElement</key><true/>
+<key>NSDocumentsFolderUsageDescription</key><string>访问本地 MLX 推理服务和控制台程序。</string>
+</dict></plist>

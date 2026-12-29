@@ -1,0 +1,88 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>本地 AI 控制中心</title><link rel=icon href=/icon.svg>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0f16;color:#ebf2fa;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}header{height:68px;border-bottom:1px solid #212c37;background:#0e141c;padding:0 4%}header,.row,.flex,nav{display:flex;align-items:center;gap:12px}.row,header{justify-content:space-between}.flex{flex-wrap:wrap}header b{font-size:20px;letter-spacing:-.5px}main{width:min(1140px,93%);margin:26px auto}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.6px}h2{font-size:18px}small,.muted,footer{font-size:13px;color:#97a7b9}button,a,textarea{color:inherit;font:inherit}button,a{cursor:pointer;border:1px solid #303e4e;border-radius:9px;padding:9px 17px;background:#192330;text-decoration:none;font-weight:550}button:hover:enabled,a:hover{border-color:#78d8b0;background:#21343a}button:disabled{opacity:.4;cursor:default}.primary,.primary:hover:enabled{background:#89dfb7;color:#10251d;border-color:#89dfb7}.danger{color:#ffa7af;background:#301d27;border-color:#663543}section,article,details,dialog{background:#111923;border:1px solid #26313e;border-radius:14px;padding:20px}#notice{margin:16px 0;color:#a4e8c0;background:#13281f;border:1px solid #2f5342;padding:11px 16px;border-radius:9px}#notice.warn{color:#ffd297;background:#2b241d;border-color:#5d4937}#service{background:radial-gradient(ellipse at 94% 0,#1a3835,transparent 65%),#121b27;padding:22px}.pill{font-size:13px;border:1px solid #376554;color:#89e1b2;background:#17342a;padding:4px 12px;border-radius:20px}#service p{margin:10px 0 16px}.border{border-top:1px solid #293542;padding-top:15px}#name{display:block;font-size:16px;margin-top:4px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0 20px}article{padding:16px 18px}article strong{font-size:26px;font-weight:600;margin-right:5px;display:inline-block;margin-top:5px}progress{display:block;width:100%;height:5px;appearance:none;border:0;margin:12px 0 8px;background:#253141}progress::-webkit-progress-bar{background:#253141}progress::-webkit-progress-value{background:var(--color,#7bd7ae);transition:width .3s}#choices{grid-template-columns:repeat(2,1fr);margin:13px 0}.choice{text-align:left;padding:16px;border-radius:12px;background:#111924;border:1px solid #293545;font-weight:400}.choice[aria-pressed=true]{background:#132821;border-color:#87dfb5;box-shadow:0 0 0 1px #87dfb5 inset}.choice i{border:1px solid #556579;width:16px;height:16px;border-radius:50%}.choice[aria-pressed=true] i{background:#84e6ac;border:3px solid #132821;outline:1px solid #84e6ac}.badge{font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;background:#1c3846;color:#8edaff}.alt{background:#302944;color:#c3aaff}.choice b{font-size:16px;display:block;margin:16px 0 2px}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:18px}.tags span{font-size:11px;color:#bdccdd;border:1px solid #344253;padding:2px 6px;border-radius:5px}.tags .on{color:#90edbb;border-color:#477a5a}details{padding:15px 18px;margin:16px 0}summary{cursor:pointer}pre{white-space:pre-wrap;max-height:210px;overflow:auto;color:#aac3cc}footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}#live{margin-top:14px}#live:empty{display:none}dialog{color:inherit;width:min(780px,95vw);padding:22px}dialog::backdrop{background:#02060bc9;backdrop-filter:blur(6px)}#thread{height:54vh;overflow:auto;margin:16px 0}#thread p{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a2636;margin:12px 0;padding:16px;border-radius:12px;line-height:1.75}#thread .user{background:#18392f;margin-left:15%}textarea{resize:none;background:#0c121b;padding:12px;border-radius:10px;border:1px solid #3b4f65;flex:1;min-width:0}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#263749;padding:12px 20px;border-radius:10px;z-index:4}#toast:empty{display:none}#copy{background:none;border:0;padding:0;color:#94b6ce;font-size:12px}nav a{font-size:13px;padding:7px 13px}button:focus-visible,a:focus-visible{outline:2px solid #77daba}@media(max-width:900px){#choices{grid-template-columns:repeat(2,1fr)}.row{flex-wrap:wrap}.device{display:none}}@media(max-width:560px){.cards,#choices{grid-template-columns:1fr}h1{font-size:22px}main{margin:16px auto}.choice b{margin-top:8px}.tags{margin-top:10px}button{padding:8px 11px}article{padding:10px 14px}article strong{font-size:21px}}
+#context{margin-bottom:14px;padding:16px 18px}#context small{display:block;margin-top:6px}#length{font:inherit;background:#1a2936;color:#b8f7d5;border:1px solid #47725f;border-radius:8px;padding:9px 15px;min-width:145px}#actual{color:#8cdeb8;margin-left:10px;font-size:13px}
+#choices .choice{min-width:0;overflow-wrap:anywhere}.choice small{font-size:12px}.choice .tags{min-height:24px}#choices{gap:12px}
+</style>
+<header><div class=flex><img src=/icon.svg width=38 alt=""><b>Local AI</b></div><nav><small class=device>Apple M5 Pro　·　标准版</small><a id=mon href="http://127.0.0.1:8098/" target=_blank rel=noopener>推理监控 ↗</a></nav></header>
+<main>
+<div class=row><h1>本地 AI 控制中心</h1><small id=stamp>正在连接</small></div>
+<div id=notice role=status>正在读取本机服务状态…</div>
+<section id=service><div class=row><div class=flex><h2>推理服务</h2><span class=pill id=badge>检测中</span></div><button id=chat disabled>打开聊天 ↗</button></div>
+<p class=muted id=hint></p>
+<div class="row border"><div><small>当前运行模型</small><b id=name>—</b></div><div class=flex><button id=start class=primary disabled>启动服务</button><button class=danger id=stop disabled>停止服务</button></div></div><div id=live></div></section>
+<div class=cards id=hardware></div>
+<div class=row><h2>选择引擎与模型</h2><small>标准版 · 2 个引擎 · 共享模型</small></div>
+<div class=cards id=choices></div>
+<section id=context><div class=row><div><label for=length><b>上下文长度</b></label><span id=actual></span><small id=note></small></div><select id=length></select></div><small id=warn></small></section>
+<div class=row><small id=desc></small><button id=apply disabled>切换到所选配置</button></div>
+<details><summary>运行日志与诊断信息</summary><pre id=logs></pre></details>
+<footer><button id=copy>当前 API · —</button><span>本机运行　·　mometal / oMLX</span></footer></main>
+<dialog id=dlg><div class=row><h2 id=title></h2><div class=flex><button id=clear>新对话</button><button id=close>关闭</button></div></div><small>仅本页保留对话 · Enter 发送，Shift + Enter 换行</small><div id=thread></div><div class=row><textarea rows=2 id=input placeholder="输入消息…" aria-label="消息"></textarea><button class=primary id=send>发送</button></div></dialog><div id=toast></div>
+<script>
+const $=id=>document.getElementById(id),txt=(id,s)=>$(id).textContent=s,fmt=n=>n.toLocaleString('zh-CN'),gb=n=>n/2**30
+const cfg={mo:['mometal','Qwen4 · Unbound','35B-A3B · 4bit',['Metal + ANE'],'使用本地 Unbound 权重，启用 Metal 和 ANE。'],om:['oMLX','Qwen4 · Unbound','35B-A3B · 4bit',['MTP + SSD'],'推荐用于代码助手，首次加载需要等待。']}
+let state={},choice='',prev='',api='',sending=null,messages=[],chatMode='',toastTimer
+function toast(s){txt('toast',s);clearTimeout(toastTimer);toastTimer=setTimeout(()=>txt('toast',''),4000)}
+const draft={},sz=n=>n?(n%1024?fmt(n):n/1024+'K'):'自动'
+function current(k){return k===state.current&&['fast','base'].includes(k)&&state.actual?state.actual:state.limits[k]}
+function target(k){return draft[k]??current(k)}
+$('length').onchange=e=>{draft[choice]=Number(e.target.value);render(state)}
+function cards(){
+ for(const [k,c] of Object.entries(cfg)){
+ let b=$(k);if(!b){b=document.createElement('button');b.id=k;b.className='choice';b.onclick=()=>{choice=k;render(state)};$('choices').append(b)}
+ b.setAttribute('aria-pressed',choice===k)
+ let o=c[0]=='Ollama'
+ b.innerHTML='<div class=row><span class="badge '+(o?'alt':'')+'">'+c[0]+' · '+(o?11434:8097)+'</span><i></i></div><b>'+c[1]+'</b><small>'+c[2]+'</small><div class=tags>'+[c[3][0],...(o?[c[3][1]]:[]),sz(current(k))].map(t=>'<span>'+t+'</span>').join('')+(k==state.current&&state.ready?'<span class=on>运行中</span>':'')+'</div>'
+ }}
+function render(d){
+ state=d;let k=d.current,c=cfg[k],ml=c&&c[0]!='Ollama',busy=d.busy||d.chat||d.active>0||k=='foreign'||(k&&!d.ready)
+ if(!choice)choice=c?k:'mo'
+ if(d.busy===''&&d.ready&&draft[k]===current(k))delete draft[k]
+ cards()
+ txt('stamp','最近更新 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}))
+ txt('badge',d.busy||(k=='foreign'?'需检查':d.ready?(d.active||d.chat?'推理中':'运行中'):k?'加载中':'已停止'))
+ txt('notice',d.busy?'正在'+d.busy.replace('中','')+'，请等待模型就绪…':k=='foreign'?'检测到多个模型或其他进程，已暂停控制。':d.ready?'模型已就绪，可以开始聊天。':k?'正在等待模型加载完成…':'推理模型未加载，请选择配置并启动服务。')
+ $('notice').className=d.ready?'':'warn'
+ txt('hint',c?c[4]:'启动模型后可在此聊天。停止服务会释放模型占用的统一内存。')
+ txt('name',c?c[0]+' / '+c[1]+(k=='fast'?' · 加速模式':''):'—')
+ $('mon').href=k=='mt'?'http://127.0.0.1:8111/':'http://127.0.0.1:8098/';$('mon').hidden=!['fast','base','mo','om','mt'].includes(k)||!d.ready;$('chat').disabled=!d.ready||!c||!!d.busy
+ $('start').disabled=!!k||!!busy;$('stop').disabled=!k||!!busy
+ const combo=$('length'),om=['gguf','q38'].includes(choice),n=target(choice),changed=n!==current(choice)
+ if(combo.dataset.mode!==choice){combo.dataset.mode=choice;combo.replaceChildren(...[...(om?[0]:[]),8192,16384,32768,65536,131072,262144].map(x=>new Option(sz(x),x)))}
+ combo.value=String(n);combo.disabled=!!d.busy
+ txt('actual',choice===k?'当前生效 · '+(d.actual?sz(d.actual):'待确认'):'已保存 · '+sz(current(choice)))
+ txt('note',om?'Ollama 总窗口，输入与回复共用。自动模式沿用引擎默认值。':'输入上限 '+fmt(n)+' tokens，另预留 4,096 tokens 用于回复。')
+ txt('warn',(om&&n>=65536?'长窗口可能超出可用内存，请按需选择。 ':!om&&n>65536?'长输入会增加内存占用和首字等待时间。 ':'')+(changed?'应用后重载模型，记住此配置。':''))
+ txt('apply',k===choice?'应用上下文并重载':'切换到所选配置')
+ $('apply').disabled=!k||(k==choice&&!changed)||!!busy
+ txt('desc',choice==k&&changed?'待应用 · '+sz(n):choice==k&&d.ready?'所选配置正在运行。':cfg[choice][4])
+ let r=d.rows[0];$('live').innerHTML=ml&&r?'<small>'+(d.active?'当前请求':'最近请求')+'　 Prefill '+fmt(r.done)+' / '+fmt(r.total)+'　 ·　'+r.rate.toFixed(1)+' tok/s　　Decode '+r.speed.toFixed(1)+' tok/s　 ·　已生成 '+r.out+' tokens</small><progress max="'+Math.max(1,r.total)+'" value="'+r.done+'"></progress>':''
+ let total=gb(d.total);document.querySelector('.device').textContent='Apple M5 Pro · '+Math.round(total)+' GB'
+ $('hardware').innerHTML=[['GPU 分配内存',d.allocated==null?null:gb(d.allocated),total,'Apple M5 Pro · 共享统一内存','#81d8b2'],['GPU 使用率',d.gpu,100,'实时设备负载','#86baff'],['系统内存',gb(d.ram),total,'全系统占用估算 · 含压缩内存','#b4a1f9']].map(([title,n,max,tip,color])=>'<article><small>'+title+'</small><div><strong>'+(n==null?'—':n.toFixed(max==100?0:1))+'</strong><small>'+(max==100?'%':' / '+max+' GiB')+'</small></div><progress style="--color:'+color+'" max="'+max+'" value="'+(n||0)+'"></progress><small>'+tip+'</small></article>').join('')
+ api=c?'http://127.0.0.1:'+(ml?'8097':'11434')+'/v1':''
+ txt('copy',api?'当前 API · '+api+'　⧉':'暂无活动 API')
+ txt('logs',d.logs.join('\n')+'\n\n推理监控 · '+(ml?'8098':'未启用')+'\n'+d.rows.map(x=>new Date(x.wall*1000).toLocaleTimeString()+'   '+x.stage+'   输入 '+x.total+'   输出 '+x.out+'   '+x.elapsed.toFixed(1)+' s').join('\n'))
+ if(d.logs[0]?.includes('失败')&&prev!==d.logs[0])toast(d.logs[0]);prev=d.logs[0]
+}
+async function poll(){try{render(await (await fetch('/status',{signal:AbortSignal.timeout(8500)})).json())}catch(e){txt('notice','控制服务连接中断，正在重连…');for(let id of ['stop','start','apply','chat'])$(id).disabled=true}finally{setTimeout(poll,1300)}}
+async function post(path,obj,signal){let res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Local':'1'},body:JSON.stringify(obj),signal});if(!res.ok)throw Error((await res.json()).detail);return res}
+async function change(k){if(state.current&&!confirm('将释放当前模型，使用该模型的客户端会断开。'+(k?'确认加载 '+cfg[k][1]+' · 上下文 '+sz(target(k))+'？':'确认停止？')))return
+try{await post('/change',{from:state.current,target:k,context:k?target(k):null});toast('已提交操作')}catch(e){toast(e.message)}}
+$('apply').onclick=$('start').onclick=()=>change(choice);$('stop').onclick=()=>change('')
+$('copy').onclick=async()=>{if(api){await navigator.clipboard.writeText(api);toast('API 地址已复制')}}
+function reset(){messages=[];$('thread').replaceChildren()}
+$('chat').onclick=()=>{if(chatMode!=state.current)reset();chatMode=state.current;txt('title',cfg[chatMode][1]);$('dlg').showModal();$('input').focus()}
+$('close').onclick=()=>$('dlg').close();$('clear').onclick=reset
+function bubble(s,cl){let p=document.createElement('p');p.className=cl;p.textContent=s;$('thread').append(p);p.scrollIntoView({block:'nearest'});return p}
+async function send(){
+ if(sending){sending.abort();return}
+ let q=$('input').value.trim();if(!q)return
+ $('input').value='';bubble(q,'user');let answer=bubble('正在思考…','answer'),s=''
+ let list=[...messages,{role:'user',content:q}];sending=new AbortController();txt('send','停止');$('clear').disabled=true
+ try{let res=await post('/chat',{messages:list,mode:chatMode},sending.signal),reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+ while(true){let {done,value}=await reader.read();if(done)break;s+=value;answer.textContent=s;$('thread').scrollTop=$('thread').scrollHeight}
+ if(s)messages=[...list,{role:'assistant',content:s}];else answer.textContent='没有返回正文，请重试。'
+ }catch(e){answer.textContent=s+(e.name=='AbortError'?'（已停止）':e.message)}finally{sending=null;txt('send','发送');$('clear').disabled=false}}
+$('input').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!sending)send()}};$('send').onclick=send;poll()
+</script></html>
