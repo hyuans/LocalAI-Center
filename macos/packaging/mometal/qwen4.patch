@@ -1,0 +1,52 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ad54015..209fc64 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -434,5 +434,5 @@ if(MOMETAL_HAS_METAL_RC EQUAL 0 AND MOMETAL_HAS_METALLIB_RC EQUAL 0)
+ else()
+-    message(FATAL_ERROR
+-        "mometal: Metal offline toolchain (xcrun -sdk macosx metal & metallib) is required to configure and build. "
+-        "Install via 'xcodebuild -downloadComponent MetalToolchain'.")
++    add_custom_target(mometal_shaders SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
++    add_library(mometal_embedded_shaders STATIC src/core/jit_table.cpp)
++    target_link_libraries(mometal_runtime PRIVATE mometal_embedded_shaders)
+ endif()
+diff --git a/src/models/qwen4/qwen4_load.mm b/src/models/qwen4/qwen4_load.mm
+index 629997c..85ab953 100644
+--- a/src/models/qwen4/qwen4_load.mm
++++ b/src/models/qwen4/qwen4_load.mm
+@@ -150,9 +150,13 @@ void normalize_qwen4_vlm_weights(id<MTLDevice> dev, SafetensorsStore& store, int
+         }
+-        const std::string spre = p + ".mlp.shared_expert_gate";
+-        if (store.has(spre + ".scales")) {
+-            const TensorView sw = store.get(spre + ".weight"), ss = store.get(spre + ".scales"), sb = store.get(spre + ".biases");
+-            if (sw.dtype == DType::U32 && sw.shape.size() == 2 && ss.shape.size() == 2 && sw.shape[1] * 8 != ss.shape[1] * 64) {
++        for (const char* suffix : {".mlp.shared_expert.down_proj", ".mlp.shared_expert.gate_proj", ".mlp.shared_expert.up_proj", ".ple.key_proj", ".ple.value_proj", ".mlp.shared_expert_gate"}) { const std::string spre = p + suffix;
++        if (store.has(spre + ".weight")) {
++            const TensorView sw = store.get(spre + ".weight");
++            bool raw = sw.dtype==DType::BF16 && sw.shape.size()==2 && sw.shape[0]==1 && sw.shape[1]==2048 && !store.has(spre+".scales");
++            if (raw || (sw.dtype==DType::U32 && sw.shape.size()==2 && store.has(spre+".scales") && sw.shape[1]*8 != store.get(spre+".scales").shape.at(1)*64)) {
+                 std::vector<float> f32;
+-                uint32_t rows = 0, cols = 0;
+-                dequant_affine_g64(sw, ss, sb, f32, rows, cols);
++                uint32_t rows=0,cols=0;
++                if(raw){
++                    rows=1;cols=2048;
++                    for(size_t j=0;j<cols;++j){uint16_t v;std::memcpy(&v,sw.host_ptr+j*2,2);f32.push_back(bf16_to_f32(v));}
++                } else dequant_affine_g64(sw,store.get(spre+".scales"),store.get(spre+".biases"),f32,rows,cols);
+                 const uint32_t groups = cols / 64u, words = cols / 8u;
+@@ -197,2 +201,3 @@ void normalize_qwen4_vlm_weights(id<MTLDevice> dev, SafetensorsStore& store, int
+
++    }
+     if (stripped_vlm || fused_hc > 0 || deq_gates > 0 || req_sh > 0) {
+diff --git a/src/core/jit_table.cpp b/src/core/jit_table.cpp
+new file mode 100644
+index 0000000..4cba673
+--- /dev/null
++++ b/src/core/jit_table.cpp
+@@ -0,0 +1,5 @@
++#include "embedded_metallib.hpp"
++namespace mi {
++const EmbeddedMetallib* embedded_metallibs_begin() noexcept {return nullptr;}
++const EmbeddedMetallib* embedded_metallibs_end() noexcept {return nullptr;}
++}
