@@ -6,18 +6,28 @@ from pathlib import Path
 file=Path(__file__).with_name('scores-v1.json')
 cancel=threading.Event()
 info=dict(running=False,message='等待开始',errors=[])
-def saved():
-    return json.loads(file.read_text(encoding='utf8')) if file.exists() else {}
-def status():
-    return dict(**info,results=saved())
-def prepare():
+def saved(path=None):
+    path=path or file
+    return json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
+def status(suite="general"):
+    return dict(**info,results=saved(file.with_name('scores-buddy-v1.json') if suite=='buddy' else file))
+def prepare(suite="general"):
     cancel.clear()
-    info.update(running=True,message='准备测试',errors=[])
+    info.update(suite=suite,running=True,message='准备测试',errors=[])
 class Interrupted(Exception):pass
 def run(ids,snapshot,switch,stop,state,halt):
+    run_test=evaluate
+    dest=file
     changed=False
     done=0
     try:
+        if info.get('suite')=='buddy':
+            dest=file.with_name('scores-buddy-v1.json')
+            try:
+                import quickjs
+            except ImportError as error:
+                raise RuntimeError('请在面板 Python 环境中安装 quickjs-ng') from error
+            from buddy import evaluate as run_test
         s=snapshot()
         if s['phase']=='loading' or (s['phase']=='running' and not s['active']):raise RuntimeError('请等待服务就绪')
         orig=s['active']
@@ -36,13 +46,13 @@ def run(ids,snapshot,switch,stop,state,halt):
                     switch(k)
                 step('检查服务')
                 if snapshot()['active']!=k:raise ValueError('实际运行模型不匹配')
-                result=evaluate(m,step)
+                result=run_test(m,step)
                 if snapshot()['active']!=k:raise ValueError('运行模型已变化，已丢弃成绩')
-                scores=saved()
+                scores=saved(dest)
                 scores[k]=result
-                tmp=file.with_suffix('.tmp')
+                tmp=dest.with_suffix('.tmp')
                 tmp.write_text(json.dumps(scores,ensure_ascii=False),encoding='utf8')
-                tmp.replace(file)
+                tmp.replace(dest)
                 done+=1
             except Interrupted:break
             except Exception as e:

@@ -289,6 +289,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,(SHARED/'icon.svg').read_bytes(),'image/svg+xml')
         if path == '/':
             return self.send(200, (HOME / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+        if path=='/buddy':
+            return self.send(200,(SHARED/'buddy.html').read_bytes(),'text/html; charset=utf-8')
+        if path=='/api/buddy':
+            return self.send(200,benchhub.status('buddy'))
         if path=='/compare':
             return self.send(200,(SHARED/'compare.html').read_bytes(),'text/html; charset=utf-8')
         if path=='/api/compare':
@@ -362,7 +366,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(409,{'error':'正在处理上一项操作。'})
                 CANCEL.clear()
                 STATE.update(busy=True,error='',notice='',operation='停止服务' if action=='stop' else '准备启动')
-                if action=='compare':benchhub.prepare()
+                if action=='compare':benchhub.prepare('buddy' if body.get('suite')=='buddy' else 'general')
                 elif action!='stop':STATE['selected']=model_id
             threading.Thread(target=action_worker, args=(action, model_id, context), daemon=True).start()
             return self.send(202, {'ok': True})
