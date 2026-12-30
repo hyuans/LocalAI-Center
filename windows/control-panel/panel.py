@@ -18,6 +18,7 @@ SHARED=Path(__file__).resolve().parent/'shared'
 if not (SHARED/'benchmark.py').is_file():SHARED=Path(__file__).resolve().parents[2]/'shared'
 sys.path.insert(0,str(SHARED))
 import benchhub
+import lab
 
 HOME = Path(__file__).resolve().parent
 ROOT = HOME.parent / 'Strata'
@@ -240,7 +241,9 @@ def switch_model(model_id,context=None):
 
 def action_worker(action, model_id, context=None):
     try:
-        if action == 'compare':
+        if action == 'lab':
+            lab.run(model_id,snapshot,STATE,CANCEL)
+        elif action == 'compare':
             benchhub.run(model_id,snapshot,switch_model,stop_service,STATE,CANCEL)
         elif action == 'stop':
             stop_service()
@@ -289,6 +292,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,(SHARED/'icon.svg').read_bytes(),'image/svg+xml')
         if path == '/':
             return self.send(200, (HOME / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+        if path=='/lab':
+            return self.send(200,(SHARED/'lab.html').read_bytes(),'text/html; charset=utf-8')
+        if path=='/api/lab':
+            return self.send(200,lab.status())
+        if path=='/buddy':
+            return self.send(200,(SHARED/'buddy.html').read_bytes(),'text/html; charset=utf-8')
+        if path=='/api/buddy':
+            return self.send(200,benchhub.status('buddy'))
         if path=='/compare':
             return self.send(200,(SHARED/'compare.html').read_bytes(),'text/html; charset=utf-8')
         if path=='/api/compare':
@@ -333,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {'error': '未知操作'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 4096:
+            if not 0 < length <= 16384:
                 raise ValueError('无效请求大小')
             body = json.loads(self.rfile.read(length))
             action = body.get('action')
@@ -341,6 +352,12 @@ class Handler(BaseHTTPRequestHandler):
             context=body.get('context')
             if context is not None and (type(context)!=int or context not in (8192,16384,32768,65536,131072,262144)):
                 raise ValueError('上下文长度无效')
+            if action=='cancel_lab':
+                lab.STOP.set()
+                return self.send(200,{'ok':True})
+            if action=='lab':
+                model_id=lab.validate(body)
+                if snapshot()['active']!='seppia-heretic':raise ValueError('请先启动 Seppia Qwen4 Heretic v3')
             if action=='cancel_compare':
                 benchhub.cancel.set()
                 return self.send(200,{'ok':True})
@@ -349,9 +366,9 @@ class Handler(BaseHTTPRequestHandler):
                 valid=[m['id'] for m in models() if m['ready']]
                 if not isinstance(model_id,list) or not model_id or len(model_id)>len(valid) or any(k not in valid for k in model_id) or len(set(model_id))!=len(model_id):
                     raise ValueError('请勾选可用模型')
-            if action not in ('start','stop','switch','compare'):
+            if action not in ('start','stop','switch','compare','lab'):
                 raise ValueError('未知操作')
-            if action not in ('compare','stop') and not any(m['id'] == model_id and m['ready'] for m in models()):
+            if action not in ('compare','stop','lab') and not any(m['id'] == model_id and m['ready'] for m in models()):
                 raise ValueError('请选择已安装的模型')
             with GATE:
                 if not LOCK.acquire(blocking=False):
@@ -362,7 +379,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(409,{'error':'正在处理上一项操作。'})
                 CANCEL.clear()
                 STATE.update(busy=True,error='',notice='',operation='停止服务' if action=='stop' else '准备启动')
-                if action=='compare':benchhub.prepare()
+                if action=='lab':lab.prepare()
+                elif action=='compare':benchhub.prepare('buddy' if body.get('suite')=='buddy' else 'general')
                 elif action!='stop':STATE['selected']=model_id
             threading.Thread(target=action_worker, args=(action, model_id, context), daemon=True).start()
             return self.send(202, {'ok': True})

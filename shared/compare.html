@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1017;color:#eaf1fa;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1180px;margin:auto;padding:32px 18px}section,details{background:#131d29;border:1px solid #283646;border-radius:16px;padding:22px;margin:16px 0}h1,h2{margin:6px 0}h2{font-size:18px}small,p,a{color:#a9bdd1;font-size:14px;text-decoration:none}button,label{display:inline-block;padding:10px 14px;margin:5px 6px 5px 0;background:#1b2a38;border:1px solid #324457;color:inherit;border-radius:9px;cursor:pointer;font:inherit}label:has(:checked),#winner{color:#80e6c0;border-color:#63cda5;background:#112a23}button.primary{color:#09231b;background:#76dcb2;font-weight:600}button:disabled{opacity:.45;cursor:default}input{accent-color:#71dcb5;vertical-align:middle}#weight{width:min(350px,90%)}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}th,td{padding:12px 8px;border-bottom:1px solid #293746}th{color:#a8bdd2;font-weight:400}td:first-child,th:first-child{text-align:left}td:nth-child(4){color:#7ce3b7;font-weight:bold}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#c4d4e4}#error{color:#ffb1aa;white-space:pre-line}#winner{padding:14px;border-radius:8px}#state{color:#8ed3ff}progress{width:100%}
 </style><main>
-<a href="/" id="back">← 本地 AI 控制中心</a><h1>模型对比</h1>
+<a href="/" id="back">← 本地 AI 控制中心</a><h1>模型对比</h1><a id="buddy" href="/buddy">CodeBuddy · 编程与游戏解包专项评测 ↗</a>
 <section id="control"><h2>选择测试配置</h2><div id="choices"></div>
 <p>每项先预热，再做 3 次长文本测速和 10 道客观题。轮测会中断现有对话，结束后尝试恢复原服务。测试时请暂停其他推理请求。</p>
 <button class="primary" id="go" disabled>测试所选配置</button><button id="all">全选</button><button id="cancel" disabled>取消测试</button>
@@ -48,5 +48,5 @@ async function send(action){
 }
 $('all').onclick=()=>document.querySelectorAll('input[type=checkbox]:enabled').forEach(x=>x.checked=true);
 $('go').onclick=()=>send('compare');$('cancel').onclick=()=>send('cancel_compare');
-if(offline){$('back').hidden=true;$('control').hidden=true;render(offline)}else{poll();setInterval(poll,2000)}
+if(offline){$('buddy').hidden=true;$('back').hidden=true;$('control').hidden=true;render(offline)}else{poll();setInterval(poll,2000)}
 </script></html>
