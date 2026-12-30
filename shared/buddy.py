@@ -55,7 +55,16 @@ TOOLS=[
 SCHEMA=[dict(type='function',function=dict(name=name,description=name.replace('_',' '),parameters=dict(type='object',properties={k:dict(type='integer' if type(v)==int else 'string') for k,v in args.items()},required=list(args),additionalProperties=False))) for _,name,args in TOOLS]
 
 def request(m,p,n,tools=False):
+    profile=m.get('profile')
+    if profile and len(p)>20000:
+        p='// fixture '+m['trial']+'\n'+p
     body=dict(model=m['model_name'],temperature=0,reasoning_effort='none',max_tokens=n,messages=[dict(role='user',content=p)])
+    if profile:
+        body.update(profile['params'])
+        if profile['system']:
+            body['messages'].insert(0,dict(role='system',content=profile['system']))
+        extra=body.get('thinking_budget_tokens',0)
+        if extra:body['max_tokens']=max(512,n)+extra
     if tools:body.update(tools=SCHEMA,tool_choice='auto')
     req=Request(f"http://127.0.0.1:{m['port']}/v1/chat/completions",json.dumps(body).encode(),{'Content-Type':'application/json'})
     t=time.perf_counter()
@@ -64,7 +73,7 @@ def request(m,p,n,tools=False):
     msg=d['choices'][0]['message']
     usage=d.get('usage') or {}
     count=usage.get('completion_tokens',0)
-    return dict(answer=msg.get('content') or '',calls=msg.get('tool_calls') or [],tokens=count,input=usage.get('prompt_tokens'),seconds=round(dt,3),rate=round(count/dt,2))
+    return dict(answer=msg.get('content') or '',calls=msg.get('tool_calls') or [],tokens=count,input=usage.get('prompt_tokens'),seconds=round(dt,3),rate=round(count/dt,2),thought=bool(msg.get('reasoning_content')),finish=d['choices'][0].get('finish_reason'))
 
 def long_case(n):
     alias='forest' if n==500 else 'castle'

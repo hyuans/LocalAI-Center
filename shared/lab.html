@@ -1,0 +1,104 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>推理优化实验室 · Local AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1017;color:#e8f0fb;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}main{max-width:1280px;margin:auto;padding:32px 22px}h1{font-size:30px;letter-spacing:.4px;margin:6px 0 16px}h2{font-size:18px;margin:0}section,details{background:#121c28;border:1px solid #293747;border-radius:15px;padding:20px;margin:16px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a,small,p,th{color:#9fb3c8;font-size:14px;font-weight:400;text-decoration:none}a:hover,#state{color:#76dab4}p{margin:10px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(234px,1fr));gap:12px;margin:16px 0}.grid label{padding:14px;border-radius:12px;background:#101823;border:1px solid #2d4053;cursor:pointer}.grid label:has(:checked){background:#122c27;border-color:#529e84}.grid small{display:block;margin:6px 0 0 23px}button,select,input[type=number],textarea{background:#1a2938;border:1px solid #34485d;color:inherit;border-radius:9px;font:inherit;padding:8px 12px;max-width:100%}button,summary,select{cursor:pointer}button:disabled{opacity:.4;cursor:default}#go{background:#7edeb7;color:#08231c;font-weight:650}input{vertical-align:middle;accent-color:#75dfb3}textarea{display:block;width:100%;margin-top:12px}input[type=number]{width:105px}.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse}td,th{padding:12px 10px;text-align:right;border-bottom:1px solid #2a3949}td:first-child,th:first-child{text-align:left}td:nth-child(7),td:last-child{color:#82e2bd;font-weight:600}#winner{background:linear-gradient(105deg,#15372e,#152736);color:#94e7c6;border-radius:10px;padding:14px 16px;margin:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace;color:#c5d6e6}#err{color:#ffaaa4;white-space:pre-line}#status{color:#87c4ff}summary{font-weight:600}details details{background:#0e1721}#customBox{padding:12px 0}#weight{width:min(240px,48vw)}[hidden]{display:none!important}@media(max-width:600px){main{padding:16px 12px}section,details{padding:13px}.grid{grid-template-columns:1fr 1fr;gap:6px}.grid label{padding:9px}.grid small{margin-left:0;font-size:12px}h1{font-size:24px}}
+</style><main>
+<div class="row"><a href="/" id="back">← 本地 AI 控制中心</a><span id="state"></span></div>
+<h1>推理优化实验室</h1>
+<section id="controls"><div class="row"><h2>Seppia / Qwen4 · Heretic v3</h2><label>重复次数　<select id="rounds"><option>1</option><option selected>2</option><option>3</option></select></label></div>
+<div class="grid" id="presets"></div>
+<details><summary>查看编程与解包提示词</summary><p id="prompt"></p></details>
+<div id="customBox" hidden><div class="row">
+<label>温度 <input type="number" min="0" max="2" step=".05" value=".2" id="temp"></label>
+<label>Top P <input type="number" min=".01" max="1" step=".01" value=".9" id="top"></label>
+<label>思考强度 <select id="eff"><option>none</option><option>low</option><option>medium</option><option>high</option></select></label>
+<label>思考预算 <input type="number" min="128" max="4096" value="768" id="budget"></label></div>
+<textarea id="system" rows="3" maxlength="1500" placeholder="可选系统提示词，请勿填写私密信息"></textarea></div>
+<p>每组 15 题，使用本机 CodeBuddy 专项题库。只改变测试请求，不重启模型、不改客户端。运行时请暂停其他推理请求。新实验会替换本页记录，建议先导出。</p>
+<div class="row"><div><button id="go" disabled>开始实验</button> <button id="cancel" disabled>取消实验</button></div><span id="status">正在连接…</span></div>
+</section><div id="err"></div>
+<section><div class="row"><h2>配置排名</h2><div><span id="weights"></span>　<input id="weight" aria-label="质量权重" type="range" min="0" max="100" value="80"></div></div>
+<div id="winner"></div><div class="scroll"><table><thead><tr><th>方案</th><th>编程</th><th>修复</th><th>解包</th><th>工具</th><th>长文</th><th>质量</th><th>每套耗时</th><th>长输入耗时¹</th><th>综合分</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>五类任务等权。每套耗时为 15 次请求的总响应时间，包含思考和首字等待，预热不计。多轮取平均。速度分为最快耗时除以本方案耗时再乘 100，按滑块权重与质量分加权。只给完成全部轮次的方案排名。</p>
+<small>¹ 约 64K 输入的平均响应时间。合成数据仅反映本机专项题表现，工具调用只校验参数。思考预算额外分配，低于 512 的回答预算在思考模式下补至 512。</small>
+<div class="row"><small id="date"></small><div><button id="copy" disabled>复制领先方案参数</button> <button id="save">导出本轮数据</button></div></div>
+<details id="config" hidden><summary>查看领先方案的请求参数</summary><pre id="params"></pre><small>系统提示词仅用于本次实验。复制或查看参数不会修改 Seppia 或 CodeBuddy。</small></details></section>
+<h2>逐轮记录与参数</h2><div id="detail"></div></main>
+<script>
+const $=id=>document.getElementById(id),offline=window.report,keys=['编程','修复','解包','工具','长文'];
+let data={},token,latest='',active=false;
+function summary(){
+ const list=[];
+ for(const [id,cfg] of Object.entries(data.profiles||{})){
+ const runs=data.runs.filter(x=>x.key===id);
+ if(runs.length!==data.rounds)continue;
+ const mean=f=>runs.reduce((n,x)=>n+f(x),0)/runs.length;
+ list.push({cfg,name:cfg.name,grades:keys.map(k=>mean(x=>x.grades[k])),q:mean(x=>x.quality),t:mean(x=>x.elapsed),long:mean(x=>x.answers[14].seconds)})
+ }
+ const w=+$('weight').value,fast=Math.min(...list.map(a=>a.t));
+ $('weights').textContent='质量 '+w+'% · 速度 '+(100-w)+'%';
+ for(const a of list)a.score=a.q*w/100+(100-w)*fast/a.t;
+ list.sort((a,b)=>b.score-a.score);
+ $('config').hidden=$('copy').disabled=list.length<2;
+ $('copy').textContent='复制领先方案参数';
+ if(list.length){
+ const c=list[0].cfg;
+ $('params').textContent=JSON.stringify(c.system?{...c.params,messages:[{role:'system',content:c.system}]}:c.params,null,2)
+ }
+ $('rows').replaceChildren();
+ for(const a of list){
+ const tr=$('rows').insertRow();
+ for(const value of [a.name,...a.grades.map(x=>x.toFixed(1)),a.q.toFixed(2),a.t.toFixed(2)+' s',a.long.toFixed(2)+' s',a.score.toFixed(2)])tr.insertCell().textContent=value
+ }
+ $('winner').textContent=list.length<2?'至少两种方案完成全部轮次后给出推荐。':(active?'暂时领先　':'推荐　')+list.filter(x=>x.score.toFixed(2)===list[0].score.toFixed(2)).map(x=>x.name).join('、')+'　·　'+list[0].score.toFixed(2)+' 分';
+}
+function show(d){
+ data=d;summary();$('save').disabled=!data.runs?.length;
+ $('err').textContent=(d.errors||[]).join('\n');
+ $('date').textContent=d.start?d.start+' · '+d.model+' · '+d.context/1024+'K · 已完成 '+d.runs.length+' 组':'';
+ const box=$('detail');box.replaceChildren();
+ for(const run of (d.runs||[]).slice().reverse()){
+ const c=d.profiles[run.key],el=document.createElement('details'),title=document.createElement('summary'),pre=document.createElement('pre');
+ title.textContent=c.name+' / 第 '+run.round+' 轮　·　质量 '+run.quality+'　·　'+run.elapsed+' s';
+ pre.textContent=JSON.stringify(c.params,null,2)+'\n系统提示词　'+(c.system||'无')+'\n返回思考内容 '+run.thinking+' 题　触及长度限制 '+run.limited+' 题';
+ el.append(title,pre);
+ for(const x of run.answers){
+ const sub=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('pre');
+ head.textContent=x.category+' · '+x.score+' 分　'+x.prompt.slice(0,38);
+ body.textContent=x.prompt+'\n'+x.detail+'\n输入 '+x.input+'　输出 '+x.tokens+'　耗时 '+x.seconds+' s\n\n'+x.answer+(x.calls?.length?'\n'+JSON.stringify(x.calls,null,2):'');
+ sub.append(head,body);el.append(sub)
+ }box.append(el)
+ }}
+function options(profiles){
+ for(const [id,c] of Object.entries({...profiles,custom:{name:'自定义'}})){
+ const l=document.createElement('label'),i=document.createElement('input'),sub=document.createElement('small');
+ i.type='checkbox';i.value=id;i.checked=id!=='custom';
+ if(id==='custom')i.onchange=()=>$('customBox').hidden=!i.checked;
+ const p=c.params;sub.textContent=p?'T '+p.temperature+' · P '+(p.top_p??'默认')+' · '+(p.thinking_budget_tokens?p.reasoning_effort+' '+p.thinking_budget_tokens:'无思考'):'设置参数和提示词';
+ l.append(i,' '+c.name,sub);$('presets').append(l)
+ }$('prompt').textContent=profiles.expert.system
+}
+async function poll(){
+ try{
+ const s=await (await fetch('/api/status')).json(),x=await (await fetch('/api/lab')).json();
+ token=s.token;const ok=s.active==='seppia-heretic'&&s.phase==='running';active=x.running;
+ $('state').textContent=ok?'● Seppia 在线':'请启动 Seppia Qwen4';
+ if(!$('presets').children.length)options(x.profiles);
+ $('go').disabled=s.busy||active||!ok;$('cancel').disabled=!active;$('status').textContent=x.message;
+ const stamp=[x.data.start,x.data.runs?.length,x.data.errors?.length,active,x.data.runs?.at(-1)?.elapsed].join('/');
+ if(stamp!==latest){show(x.data);latest=stamp}
+ }catch(e){$('go').disabled=true;$('status').textContent='暂时无法读取面板'}
+ setTimeout(poll,2000)
+}
+async function send(action){
+ const ids=Array.from(document.querySelectorAll('#presets input:checked'),x=>x.value),rounds=+$('rounds').value;
+ if(action==='lab'&&(!ids.length||!confirm('开始 '+ids.length*rounds+' 组实验？本次成绩会替换上一次记录。')))return;
+ const custom={temperature:+$('temp').value,top_p:+$('top').value,effort:$('eff').value,budget:+$('budget').value,system:$('system').value};
+ $('go').disabled=true;
+ const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Strata-Token':token},body:JSON.stringify({action,ids,rounds,custom})});
+ if(!r.ok)alert((await r.json()).error)
+}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='Seppia-lab.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('go').onclick=()=>send('lab');$('cancel').onclick=()=>send('cancel_lab');$('weight').oninput=summary;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('params').textContent);$('copy').textContent='已复制参数'}catch{$('config').open=true;$('copy').textContent='请手动复制下方参数'}};
+if(offline){$('back').hidden=true;$('controls').hidden=true;$('state').textContent='Seppia · 离线报告';show(offline)}else poll()
+</script></html>
