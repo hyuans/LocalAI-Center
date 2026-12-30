@@ -1,4 +1,22 @@
-# Windows 版 · 尚未发布
-本目录预留给 Windows 控制中心、引擎适配和安装脚本。当前没有 Windows 可执行文件或安装包。
-请勿运行 macOS 的 .command、Swift 启动器或 Metal 引擎。Windows 引擎和模型格式需根据目标机器的 GPU、显存及驱动选定。
-开发时请保持控制台 8765、OpenAI 兼容接口 8097/v1、监控 8098 的接口约定，默认仅监听本机。发布前需在 Windows 上验证安装、启停、聊天与卸载。
+# Windows 控制中心 · 开发版
+
+面向已有 Strata 安装的 Windows 主机。源码不含引擎、驱动、权重或安装器。
+
+1. 将 control-panel 放在 Strata 目录旁，将仓库根目录的 shared 复制到 control-panel/shared。升级前备份旧面板及配置，已有自定义 engines.py 时先迁移配置。
+2. 使用 Strata/.venv/Scripts/python.exe 安装 psutil。面板从相邻的 Strata/strata-*.json 发现配置，需要 args、tokenizer、model_name 和 --max-context。仅加载自己信任的本机脚本和配置。
+3. 用该解释器运行 control-panel/launch.py，或运行 panel.py 后打开 http://127.0.0.1:8765 。监控在 /monitor，模型对比在 /compare。
+4. 如需与 Mac 客户端使用相同端口，可另行运行 compat.py。8097/v1 代理当前模型的 models 和 chat/completions，8098 跳转到监控。所有服务限本机访问。旧客户端仍可直连 8080、8091、8003。
+
+## 可选引擎
+
+在 control-panel/profiles.json 中按需定义 basalt-sc117 或 seppia-heretic。键值为对象，填写 engine、name、subtitle、quant、variant、model_name、port、exe、script、files 和 logs。路径相对于面板目录的上两级，也可使用绝对路径。files 和 logs 是路径数组。
+
+- Basalt-Ada 使用 8091，files 首项为启动配置 JSON，需含 models[0].max-context。logs 末项是服务日志。
+- Seppia 使用 8003，files 首项为主权重。启动脚本中的上下文参数采用单引号数组形式 '--ctx','262144'，logs 末项是错误输出日志。
+- 脚本须支持 -NoBrowser。面板用可执行文件路径、serve 参数及 files 首项识别进程。请先独立验证引擎能启动。
+
+## 测试与限制
+
+从仓库根目录运行 python windows/test_compare.py。轮测会依次卸载与加载模型，只在空闲时手动确认。取消在当前步骤结束后处理，随后尝试恢复原服务。主面板停止按钮会直接要求停服。测试报告保存在本机 scores-v1.json。
+
+目前仅在已有运行环境中验证了面板和单模型评测。跨引擎切换、安装及卸载仍需在目标设备验收。

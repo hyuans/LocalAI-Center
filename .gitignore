@@ -29,3 +29,8 @@ cache/
 *.dll
 *.pdb
 *.7z
+
+report.html
+*.tmp
+*.hubtmp
+*.before-hub-context

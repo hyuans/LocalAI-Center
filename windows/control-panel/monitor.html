@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>推理监控 · Local AI</title><link rel="icon" href="/hub.ico">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#eff5ff;font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1216px;margin:auto;padding:40px 24px}a,footer,small,th,#sub{font-size:14px;font-weight:400;color:#aabbd0;text-decoration:none}a:hover{color:#63dfbe}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:30px;margin:8px 0}#status{background:#193333;color:#67e4c6;padding:7px 16px;border-radius:30px}section{margin:20px 0;background:#141e2b;border:1px solid #2b3848;border-radius:19px;padding:28px}select{background:#131e2a;border:1px solid #3b4c63;border-radius:8px;color:inherit;padding:8px;max-width:100%;font-size:15px}strong{font-size:50px;letter-spacing:-1px}progress{width:100%;height:11px;display:block;margin:18px 0;border:none;accent-color:#60dfbe}progress::-webkit-progress-bar{background:#263749;border-radius:8px}progress::-webkit-progress-value{background:#60dfbe;border-radius:8px}.charts{display:grid;grid-template-columns:1fr 1fr;gap:20px}.charts section{min-width:0;margin:0}.charts strong{display:inline-block;color:#61dfbe;margin-top:15px}#d{color:#98b9ff}canvas{display:block;width:100%;height:135px;margin:12px 0 20px}.scroll{overflow:auto;max-height:590px;margin-top:16px}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;border-top:1px solid #2a3748;padding:12px}th{position:sticky;top:0;background:#141e2b}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#203044}footer{margin-bottom:25px}@media(max-width:740px){main{padding:18px 12px}.charts{grid-template-columns:1fr}section{padding:18px}strong{font-size:36px}h1{font-size:24px}}
+</style><main>
+<div class="row"><a href="/">← 本地 AI 控制中心</a><small id="engine"></small></div>
+<div class="row"><h1 id="title">推理监控</h1><span id="status">连接中</span></div><div id="sub"></div>
+<section><div class="row"><span id="phase"></span><select id="follow" aria-label="监控配置"><option value="">自动跟随</option></select></div>
+<div class="row"><strong id="pct">—</strong><span id="tokens"></span></div><progress id="bar" max="100" value="0"></progress>
+<small class="row"><span id="generated"></span><span id="first"></span><span id="elapsed"></span></small></section>
+<div class="charts"><section><b>输入处理 · Prefill</b><div><strong id="p">—</strong> <small>tok/s</small></div><canvas id="pc"></canvas><small>新增输入速度 · 最近 60 秒</small></section>
+<section><b>生成速度 · Decode</b><div><strong id="d">—</strong> <small>tok/s</small></div><canvas id="dc"></canvas><small>生成中显示实时值 · 完成后显示均速</small></section></div>
+<section><div class="row"><b>最近请求</b><small id="count"></small></div><div class="scroll"><table><thead><tr><th>观测完成时间</th><th>状态</th><th>输入</th><th>生成</th><th>Prefill /s</th><th>Decode /s</th><th>首 token</th><th>推理耗时</th></tr></thead><tbody id="history"></tbody></table></div><small>仅标记本页打开后观测到的时间，按完成顺序倒排，最多 64 条。速度按新增输入计算，耗时按输入和生成阶段合计估算。缺失数据以 — 标记。</small></section>
+<footer class="row"><span>仅本机 · 每 0.5 秒采样 · 监控页不保存对话内容</span><span id="clock"></span></footer></main>
+<script>
+const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v,num=v=>v==null?'—':v.toLocaleString(),fmt=v=>v==null?'—':v.toFixed(1),sec=v=>v==null?'—':v.toFixed(2)+' s';
+let s,updated=0,key='',points=[],last='',prev='',start=0,times=[];
+function plot(id,i,color){
+ const c=$(id),w=c.clientWidth,h=135,scale=devicePixelRatio;
+ c.width=w*scale;c.height=h*scale;const g=c.getContext('2d');g.scale(scale,scale);
+ const top=Math.max(1,...points.map(a=>a[i]||0));
+ g.fillStyle='#a8bcd1';g.font='12px Segoe UI';g.fillText(fmt(top),1,12);
+ for(let y=18;y<=135;y+=38){g.fillStyle='#2c3949';g.fillRect(0,y,w,1)}
+ g.lineWidth=2;g.strokeStyle=color;g.fillStyle=color;g.beginPath();let gap=true;
+ for(const a of points){if(a[i]==null){gap=true;continue}let x=w-3-(Date.now()-a[0])/60000*(w-4),y=132-114*a[i]/top;
+ if(gap)g.moveTo(x,y);else g.lineTo(x,y);gap=false;g.fillRect(x-2,y-2,4,4)}g.stroke()
+}
+async function get(url){const res=await fetch(url);if(!res.ok)throw Error();return res.json()}
+async function tick(){
+ const now=Date.now();
+ try{
+ if(now-updated>3000){s=await get('/api/status');updated=now;
+ for(const m of s.models)if(!Array.from($('follow').options).some(o=>o.value===m.id))$('follow').add(new Option(m.engine+' / '+m.name,m.id))}
+ const m=s.models.find(x=>x.id===($('follow').value||s.active||s.selected))||s.models[0];
+ if(!m){set('status','尚未配置模型');return}
+ if(key!==m.id){key=m.id;points=[];prev='';last='';start=0;times=[]}
+ const {live:l,rows}=await get('/api/monitor?'+key),r=rows[0]||[],online=s.active===key&&s.phase==='running',busy=online&&l.busy>0;
+ set('engine',m.engine+'　 /　 LOCAL · '+m.context/1024+'K');set('title',m.name+' 推理监控');set('sub',m.subtitle+' · '+m.quant+' · '+m.variant);
+ set('status',online?'● 在线'+(busy?' · 推理中':l.busy===0?' · 空闲':''):s.phase==='loading'&&!$('follow').value?'加载中':'历史记录');
+ set('phase',busy?'正在推理 · Prefill 进度':r.length?'最近完成 · Prefill 进度':'等待请求');
+ if(!busy)start=0;else if(!start)start=now;
+ const done=!busy&&r.length>0;
+ set('pct',done?'100.0%':busy?'处理中':'—');if(busy&&!l.d)$('bar').removeAttribute('value');else $('bar').value=done||busy&&l.d?100:0;
+ set('tokens',done?num(r[0])+' / '+num(r[0])+' tokens':busy?'等待引擎上报 token 数':'');
+ set('generated','已生成 '+num(busy?l.generated:r[2])+' tokens');set('first','首 token '+sec(done?r[5]:null));set('elapsed',busy?'已观测 '+sec((now-start)/1000):'耗时 '+sec(r[6]));
+ let p=busy?l.p:r[3],d=busy?l.d:r[4];set('p',fmt(p));set('d',fmt(d));
+ const stamp=JSON.stringify(rows);
+ if(busy||prev!==stamp){points.push([now,p,d]);prev=stamp}else points.push([now,null,null]);
+ points=points.filter(a=>now-a[0]<60000);plot('pc',1,'#61dfbe');plot('dc',2,'#98b9ff');
+ set('count','完成记录 '+rows.length+(l.cancel!=null?'　服务累计取消 '+l.cancel+'　拒绝 '+l.reject:''));
+ if(stamp!==last){
+ const offset=last?rows.findIndex(a=>JSON.stringify(a)===JSON.stringify(JSON.parse(last)[0])):-1;
+ times=rows.map((a,j)=>!last?'—':j<offset||offset<0?new Date().toLocaleTimeString('zh-CN',{hour12:false}):times[j-offset]||'—');
+ last=stamp;const b=$('history');b.replaceChildren();rows.forEach((a,j)=>{let tr=b.insertRow();for(const v of [times[j],'已完成',num(a[0]),num(a[2]),fmt(a[3]),fmt(a[4]),sec(a[5]),sec(a[6])])tr.insertCell().textContent=v})}
+ set('clock',new Date().toLocaleTimeString('zh-CN',{hour12:false}))
+ }catch(e){set('status','连接中断 · 正在重试');updated=0}
+ setTimeout(tick,Math.max(80,500-(Date.now()-now)))
+}tick()
+</script></html>
