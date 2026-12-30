@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模型对比 · Local AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#eaf1fa;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1180px;margin:auto;padding:32px 18px}section,details{background:#131d29;border:1px solid #283646;border-radius:16px;padding:22px;margin:16px 0}h1,h2{margin:6px 0}h2{font-size:18px}small,p,a{color:#a9bdd1;font-size:14px;text-decoration:none}button,label{display:inline-block;padding:10px 14px;margin:5px 6px 5px 0;background:#1b2a38;border:1px solid #324457;color:inherit;border-radius:9px;cursor:pointer;font:inherit}label:has(:checked),#winner{color:#80e6c0;border-color:#63cda5;background:#112a23}button.primary{color:#09231b;background:#76dcb2;font-weight:600}button:disabled{opacity:.45;cursor:default}input{accent-color:#71dcb5;vertical-align:middle}#weight{width:min(350px,90%)}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}th,td{padding:12px 8px;border-bottom:1px solid #293746}th{color:#a8bdd2;font-weight:400}td:first-child,th:first-child{text-align:left}td:nth-child(4){color:#7ce3b7;font-weight:bold}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#c4d4e4}#error{color:#ffb1aa;white-space:pre-line}#winner{padding:14px;border-radius:8px}#state{color:#8ed3ff}progress{width:100%}
+</style><main>
+<a href="/" id="back">← 本地 AI 控制中心</a><h1>模型对比</h1>
+<section id="control"><h2>选择测试配置</h2><div id="choices"></div>
+<p>每项先预热，再做 3 次长文本测速和 10 道客观题。轮测会中断现有对话，结束后尝试恢复原服务。测试时请暂停其他推理请求。</p>
+<button class="primary" id="go" disabled>测试所选配置</button><button id="all">全选</button><button id="cancel" disabled>取消测试</button>
+<div id="state"></div><div id="error"></div></section>
+<section><div class="row"><h2>综合排名</h2><div><span id="weights"></span>　<input type="range" aria-label="质量权重" id="weight" value="70" min="0" max="100" step="5"></div></div>
+<p id="winner"></p><div style="overflow:auto"><table><thead><tr><th>引擎 / 模型</th><th>答对 / 严格通过</th><th>有效速度 tok/s</th><th>综合分</th><th>上下文</th><th>最近成功测试</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>综合分 = 质量分 × 质量权重 + 相对最快速度 × 速度权重，满分 100。质量分取答案正确率的 80% 和严格通过率的 20%。速度取三次输出 token 数除以完整请求耗时的中位数，包含首字等待。每项保留最近一次成功成绩，失败或取消沿用旧成绩。不同分词器的 tok/s 仅供参考。</p>
+<small>题目覆盖计算、逻辑、代码阅读、结构化输出和信息提取。严格通过要求答案与格式均正确。宽松匹配可识别首行加粗答案或单个 JSON 代码块，复杂解释请人工复核。长文本仅用于测速和人工复核，排名无法代表全部写作和编程能力。</small></section>
+<h2>逐题核对与生成样本</h2><div id="detail"></div></main>
+<script>
+const $=id=>document.getElementById(id),offline=window.report;let data={},previous='',session,busy=false;
+function rank(){
+ const w=+$('weight').value,all=Object.values(data),max=Math.max(...all.map(a=>a.rate),.001);
+ $('weights').textContent='质量 '+w+'%　速度 '+(100-w)+'%';
+ const score=a=>a.quality*w/100+(100-w)*a.rate/max;
+ all.sort((a,b)=>score(b)-score(a));$('rows').replaceChildren();
+ for(const a of all){const row=$('rows').insertRow();for(const v of [a.name,a.accuracy+'% / '+a.strict+'%',a.rate.toFixed(1),score(a).toFixed(1),a.context?a.context/1024+'K':'—',a.date])row.insertCell().textContent=v}
+ $('winner').textContent=all.length<2?'至少完成两项测试后显示推荐。':'当前权重下领先　'+all.filter(a=>score(a).toFixed(1)===score(all[0]).toFixed(1)).map(a=>a.name).join('、')+'　·　'+score(all[0]).toFixed(1)+' 分';
+}
+function render(results){
+ data=results;rank();$('detail').replaceChildren();
+ for(const a of Object.values(data)){
+ const d=document.createElement('details'),title=document.createElement('summary');title.textContent=a.name;d.append(title);
+ for(const x of a.answers.concat(a.samples)){const p=document.createElement('pre');p.textContent=('ok' in x?(x.strict?'✓ ':x.ok?'格式偏差　':'✗ '):'测速 '+x.rate+' tok/s　')+x.prompt+'\n回答　'+x.answer+('ok' in x?'\n参考　'+JSON.stringify(x.expected):'');d.append(p)}
+ $('detail').append(d)}
+}
+$('weight').oninput=rank;
+async function poll(){
+ try{
+ const s=await (await fetch('/api/status')).json(),b=await (await fetch('/api/compare')).json();session=s;
+ if(!$('choices').children.length)for(const m of s.models){
+ const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=m.id;c.checked=m.id===s.active;c.disabled=!m.ready;l.append(c,' '+m.engine+' / '+m.name);$('choices').append(l)}
+ $('state').textContent=b.message;$('error').textContent=b.errors.join('\n');$('go').disabled=busy||s.busy||s.phase==='loading'||b.running;$('cancel').disabled=!b.running;
+ const stamp=JSON.stringify(b.results);if(stamp!==previous){render(b.results);previous=stamp}
+ }catch(e){$('state').textContent='无法读取面板，正在重试';$('go').disabled=true}
+}
+async function send(action){
+ const ids=Array.from(document.querySelectorAll('input[type=checkbox]:checked'),x=>x.value);
+ if(action==='compare'&&(!ids.length||!confirm('开始测试 '+ids.length+' 项配置？切换服务会中断当前回答。')))return;
+ busy=true;$('go').disabled=true;
+ try{const r=await fetch('/api/action',{method:'POST',headers:{'X-Strata-Token':session.token,'Content-Type':'application/json'},body:JSON.stringify({action,ids})});if(!r.ok)alert((await r.json()).error)}
+ finally{busy=false;poll()}
+}
+$('all').onclick=()=>document.querySelectorAll('input[type=checkbox]:enabled').forEach(x=>x.checked=true);
+$('go').onclick=()=>send('compare');$('cancel').onclick=()=>send('cancel_compare');
+if(offline){$('back').hidden=true;$('control').hidden=true;render(offline)}else{poll();setInterval(poll,2000)}
+</script></html>
